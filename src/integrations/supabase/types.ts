@@ -14,7 +14,151 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      empresas: {
+        Row: {
+          cnpj: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          nome: string
+        }
+        Insert: {
+          cnpj?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          nome: string
+        }
+        Update: {
+          cnpj?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          nome?: string
+        }
+        Relationships: []
+      }
+      extratos: {
+        Row: {
+          agencia: string | null
+          arquivo_nome: string | null
+          avisos: Json
+          banco: string
+          competencia: string
+          conta: string | null
+          created_at: string
+          created_by: string | null
+          empresa_id: string
+          id: string
+          periodo_fim: string | null
+          periodo_inicio: string | null
+          saldo_final: number | null
+          saldo_inicial: number | null
+          titular: string | null
+        }
+        Insert: {
+          agencia?: string | null
+          arquivo_nome?: string | null
+          avisos?: Json
+          banco: string
+          competencia: string
+          conta?: string | null
+          created_at?: string
+          created_by?: string | null
+          empresa_id: string
+          id?: string
+          periodo_fim?: string | null
+          periodo_inicio?: string | null
+          saldo_final?: number | null
+          saldo_inicial?: number | null
+          titular?: string | null
+        }
+        Update: {
+          agencia?: string | null
+          arquivo_nome?: string | null
+          avisos?: Json
+          banco?: string
+          competencia?: string
+          conta?: string | null
+          created_at?: string
+          created_by?: string | null
+          empresa_id?: string
+          id?: string
+          periodo_fim?: string | null
+          periodo_inicio?: string | null
+          saldo_final?: number | null
+          saldo_inicial?: number | null
+          titular?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "extratos_empresa_id_fkey"
+            columns: ["empresa_id"]
+            isOneToOne: false
+            referencedRelation: "empresas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lancamentos: {
+        Row: {
+          aplicacao_automatica: boolean
+          conferido: boolean
+          credito: number | null
+          data: string | null
+          debito: number | null
+          documento: string
+          duvida: string | null
+          extrato_id: string
+          historico: string
+          id: string
+          ordem: number
+          pagina: number | null
+          saldo: number | null
+          updated_at: string
+        }
+        Insert: {
+          aplicacao_automatica?: boolean
+          conferido?: boolean
+          credito?: number | null
+          data?: string | null
+          debito?: number | null
+          documento?: string
+          duvida?: string | null
+          extrato_id: string
+          historico?: string
+          id?: string
+          ordem: number
+          pagina?: number | null
+          saldo?: number | null
+          updated_at?: string
+        }
+        Update: {
+          aplicacao_automatica?: boolean
+          conferido?: boolean
+          credito?: number | null
+          data?: string | null
+          debito?: number | null
+          documento?: string
+          duvida?: string | null
+          extrato_id?: string
+          historico?: string
+          id?: string
+          ordem?: number
+          pagina?: number | null
+          saldo?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lancamentos_extrato_id_fkey"
+            columns: ["extrato_id"]
+            isOneToOne: false
+            referencedRelation: "extratos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
