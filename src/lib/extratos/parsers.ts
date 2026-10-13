@@ -232,6 +232,7 @@ const itau: Parser = {
       if (!desc || desc.x < col.desc - 10) continue;
       const nums = cells.slice(i + 1);
       const d = desc.text;
+      if (/^\(créditos\)$/.test(d)) continue;
       if (/^Saldo final$/i.test(d)) {
         r.saldoFinal = nums.length ? numeroBR(nums[nums.length - 1].text) : null;
         acabou = true;
