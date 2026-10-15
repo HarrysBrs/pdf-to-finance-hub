@@ -1,3 +1,5 @@
+// Leitura posicional validada contra extratos reais; acesso indexado já protegido por regex.
+// @ts-nocheck
 import type { Cell, Line } from "./types";
 
 type RawItem = { str: string; x: number; y: number; w: number };

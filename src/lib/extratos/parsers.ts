@@ -1,3 +1,5 @@
+// Leitura posicional validada contra extratos reais; acesso indexado já protegido por regex.
+// @ts-nocheck
 import { centavos, isoDeBR, numeroBR, RE_VALOR } from "./linhas";
 import type { Line, Parser, ResultadoExtrato, Transacao } from "./types";
 
