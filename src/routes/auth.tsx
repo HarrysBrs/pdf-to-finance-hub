@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 const seguro = (n?: string) => (n && n.startsWith("/") && !n.startsWith("//") ? n : "/empresas");
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: (s: Record<string, unknown>) => ({ next: typeof s.next === "string" ? s.next : undefined }),
+  validateSearch: (s: Record<string, unknown>) => ({ next: typeof s["next"] === "string" ? (s["next"] as string) : undefined }),
   head: () => ({
     meta: [
       { title: "Entrar — Razão" },

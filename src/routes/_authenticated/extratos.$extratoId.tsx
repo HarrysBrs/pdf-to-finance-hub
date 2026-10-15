@@ -95,7 +95,10 @@ function ExtratoPage() {
 
   async function salvar(id: string, patch: Partial<Lanc>) {
     const { error } = await supabase.from("lancamentos").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id);
-    if (error) return toast.error(error.message);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     qc.setQueryData(["extrato", extratoId], (old: typeof q.data) =>
       old ? { ...old, lanc: old.lanc.map((l) => (l.id === id ? { ...l, ...patch } : l)) } : old,
     );
@@ -105,7 +108,10 @@ function ExtratoPage() {
     if (!confirm("Excluir este extrato convertido e todos os lançamentos?")) return;
     const empresaId = q.data!.ext.empresa_id;
     const { error } = await supabase.from("extratos").delete().eq("id", extratoId);
-    if (error) return toast.error(error.message);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     qc.invalidateQueries({ queryKey: ["extratos", empresaId] });
     navigate({ to: "/empresas/$empresaId", params: { empresaId } });
   }

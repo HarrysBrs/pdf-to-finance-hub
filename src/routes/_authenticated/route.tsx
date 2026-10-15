@@ -33,7 +33,7 @@ function Layout() {
             <button
               onClick={async () => {
                 await supabase.auth.signOut();
-                navigate({ to: "/auth" });
+                navigate({ to: "/auth", search: { next: undefined }, replace: true });
               }}
               className="flex items-center gap-1 opacity-80 hover:opacity-100"
             >

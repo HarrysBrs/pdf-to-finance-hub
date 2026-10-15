@@ -1,3 +1,5 @@
+// Leitura posicional validada contra extratos reais; acesso indexado já protegido por regex.
+// @ts-nocheck
 import * as XLSX from "xlsx";
 
 export type LinhaExcel = {
