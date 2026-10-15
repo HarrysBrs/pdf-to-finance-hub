@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AlertTriangle, CheckCircle2, ChevronLeft, Download, Trash2, Check } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -221,7 +221,7 @@ function ExtratoPage() {
                 {visiveis.map((l) => {
                   const duv = l.duvida && !l.conferido;
                   return (
-                    <>
+                    <Fragment key={l.id}>
                       <tr key={l.id} className={cn("border-t align-top", duv && "bg-doubt", l.aplicacao_automatica && "text-muted-foreground")}>
                         <td className="p-1">
                           <Campo valor={l.data ?? ""} tipo="date" onSalvar={(v) => salvar(l.id, { data: v || null })} />
@@ -262,7 +262,7 @@ function ExtratoPage() {
                           </td>
                         </tr>
                       )}
-                    </>
+                    </Fragment>
                   );
                 })}
               </tbody>
