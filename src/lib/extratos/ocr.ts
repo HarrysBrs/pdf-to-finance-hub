@@ -12,7 +12,27 @@ type PdfDoc = { numPages: number; getPage: (n: number) => Promise<PdfPage> };
 // ~288dpi: resolução necessária para o OCR ler com confiança os valores pequenos da tabela.
 const ESCALA = 4;
 
+// pdfjs-dist usa Map.prototype.getOrInsert(Computed), uma API de navegador muito recente que
+// ainda falta em boa parte dos navegadores em uso. Sem este polyfill, renderizar a página (passo
+// necessário para o OCR) quebra em qualquer navegador que não a tenha ainda.
+function polyfillMapUpsert() {
+  const proto = Map.prototype as unknown as Record<string, unknown>;
+  if (typeof proto.getOrInsertComputed !== "function") {
+    proto.getOrInsertComputed = function (this: Map<unknown, unknown>, key: unknown, fn: (key: unknown) => unknown) {
+      if (!this.has(key)) this.set(key, fn(key));
+      return this.get(key);
+    };
+  }
+  if (typeof proto.getOrInsert !== "function") {
+    proto.getOrInsert = function (this: Map<unknown, unknown>, key: unknown, value: unknown) {
+      if (!this.has(key)) this.set(key, value);
+      return this.get(key);
+    };
+  }
+}
+
 export async function ocrDocumento(doc: PdfDoc): Promise<OcrWord[]> {
+  polyfillMapUpsert();
   const { createWorker } = await import("tesseract.js");
   const worker = await createWorker("por");
   const palavras: OcrWord[] = [];
