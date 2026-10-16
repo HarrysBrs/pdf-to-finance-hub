@@ -12,5 +12,5 @@
 ## Project rules
 - Bank statement PDFs are parsed in the browser by fixed per-bank parsers in `src/lib/extratos/parsers.ts` (no AI); add a new bank by adding a Parser there and validating totals against a real PDF — keeps output deterministic and never invented.
 - Parsers never alter read values; uncertainties go to `duvida` on the line or `avisos` on the statement, and `conferir()` checks running balance against printed balances.
-- Data is shared by the whole team: RLS allows any authenticated user on empresas/extratos/lancamentos.
+- Access is per collaborator: RLS on empresas/extratos/lancamentos scopes to `created_by` on empresas (extratos/lancamentos check ownership via their parent empresa) — each signed-in user only sees companies they created.
 - Excel export is generated client-side with SheetJS (`src/lib/extratos/excel.ts`).
