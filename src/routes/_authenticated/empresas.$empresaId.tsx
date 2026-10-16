@@ -59,7 +59,9 @@ function EmpresaPage() {
     for (const file of Array.from(files)) {
       setProcessando(file.name);
       try {
-        const r = await converterPdf(file);
+        const r = await converterPdf(file, (s) =>
+          setProcessando(s === "ocr" ? `${file.name} (lendo por reconhecimento de imagem, pode levar até 1 minuto)` : file.name),
+        );
         if ("erro" in r) {
           toast.error(
             r.erro === "sem-texto"
