@@ -14,3 +14,6 @@
 - Parsers never alter read values; uncertainties go to `duvida` on the line or `avisos` on the statement, and `conferir()` checks running balance against printed balances.
 - Access is per collaborator: RLS on empresas/extratos/lancamentos scopes to `created_by` on empresas (extratos/lancamentos check ownership via their parent empresa) — each signed-in user only sees companies they created.
 - Excel export is generated client-side with SheetJS (`src/lib/extratos/excel.ts`).
+- Reconciliation and accounting TXT rules are browser-safe pure functions in `src/lib/extratos/conciliacao.ts`, with concrete rule tests in `src/test/conciliacao.test.ts` — deterministic matching never consumes duplicate candidates automatically.
+- Company accounting catalogs use owner-scoped RLS through their parent company; reconciliation snapshots are stored on the statement — permissions stay aligned with existing collaborator isolation.
+- Accounting exports use Windows-1252 bytes and CRLF, rejecting unsupported text instead of silently changing it — matches the provided legacy import sample without inventing data.

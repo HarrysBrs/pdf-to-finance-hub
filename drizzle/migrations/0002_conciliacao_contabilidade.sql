@@ -1,0 +1,16 @@
+ALTER TABLE public.extratos ADD COLUMN conciliacao jsonb NOT NULL DEFAULT '{}'::jsonb;
+CREATE TABLE public.contas_bancarias (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), empresa_id uuid NOT NULL REFERENCES public.empresas(id) ON DELETE CASCADE, banco text NOT NULL, conta text NOT NULL DEFAULT '', conta_contabil text NOT NULL, UNIQUE(empresa_id, banco, conta));
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.contas_bancarias TO authenticated;
+GRANT ALL ON public.contas_bancarias TO service_role;
+ALTER TABLE public.contas_bancarias ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "colaborador acessa contas de suas empresas" ON public.contas_bancarias FOR ALL TO authenticated USING (EXISTS (SELECT 1 FROM public.empresas e WHERE e.id = empresa_id AND e.created_by = auth.uid())) WITH CHECK (EXISTS (SELECT 1 FROM public.empresas e WHERE e.id = empresa_id AND e.created_by = auth.uid()));
+CREATE TABLE public.entidades_contabeis (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), empresa_id uuid NOT NULL REFERENCES public.empresas(id) ON DELETE CASCADE, nome text NOT NULL, conta_contabil text NOT NULL, UNIQUE(empresa_id, nome));
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.entidades_contabeis TO authenticated;
+GRANT ALL ON public.entidades_contabeis TO service_role;
+ALTER TABLE public.entidades_contabeis ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "colaborador acessa entidades de suas empresas" ON public.entidades_contabeis FOR ALL TO authenticated USING (EXISTS (SELECT 1 FROM public.empresas e WHERE e.id = empresa_id AND e.created_by = auth.uid())) WITH CHECK (EXISTS (SELECT 1 FROM public.empresas e WHERE e.id = empresa_id AND e.created_by = auth.uid()));
+CREATE TABLE public.regras_contabeis (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), empresa_id uuid NOT NULL REFERENCES public.empresas(id) ON DELETE CASCADE, classificacao text NOT NULL, natureza text NOT NULL CHECK (natureza IN ('pagamento','recebimento')), conta_contrapartida text NOT NULL DEFAULT '', usar_entidade boolean NOT NULL DEFAULT false, UNIQUE(empresa_id, classificacao, natureza));
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.regras_contabeis TO authenticated;
+GRANT ALL ON public.regras_contabeis TO service_role;
+ALTER TABLE public.regras_contabeis ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "colaborador acessa regras de suas empresas" ON public.regras_contabeis FOR ALL TO authenticated USING (EXISTS (SELECT 1 FROM public.empresas e WHERE e.id = empresa_id AND e.created_by = auth.uid())) WITH CHECK (EXISTS (SELECT 1 FROM public.empresas e WHERE e.id = empresa_id AND e.created_by = auth.uid()));

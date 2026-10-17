@@ -14,6 +14,38 @@ export type Database = {
   }
   public: {
     Tables: {
+      contas_bancarias: {
+        Row: {
+          banco: string
+          conta: string
+          conta_contabil: string
+          empresa_id: string
+          id: string
+        }
+        Insert: {
+          banco: string
+          conta?: string
+          conta_contabil: string
+          empresa_id: string
+          id?: string
+        }
+        Update: {
+          banco?: string
+          conta?: string
+          conta_contabil?: string
+          empresa_id?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contas_bancarias_empresa_id_fkey"
+            columns: ["empresa_id"]
+            isOneToOne: false
+            referencedRelation: "empresas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       empresas: {
         Row: {
           cnpj: string | null
@@ -38,6 +70,35 @@ export type Database = {
         }
         Relationships: []
       }
+      entidades_contabeis: {
+        Row: {
+          conta_contabil: string
+          empresa_id: string
+          id: string
+          nome: string
+        }
+        Insert: {
+          conta_contabil: string
+          empresa_id: string
+          id?: string
+          nome: string
+        }
+        Update: {
+          conta_contabil?: string
+          empresa_id?: string
+          id?: string
+          nome?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entidades_contabeis_empresa_id_fkey"
+            columns: ["empresa_id"]
+            isOneToOne: false
+            referencedRelation: "empresas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       extratos: {
         Row: {
           agencia: string | null
@@ -45,6 +106,7 @@ export type Database = {
           avisos: Json
           banco: string
           competencia: string
+          conciliacao: Json
           conta: string | null
           created_at: string
           created_by: string | null
@@ -62,6 +124,7 @@ export type Database = {
           avisos?: Json
           banco: string
           competencia: string
+          conciliacao?: Json
           conta?: string | null
           created_at?: string
           created_by?: string | null
@@ -79,6 +142,7 @@ export type Database = {
           avisos?: Json
           banco?: string
           competencia?: string
+          conciliacao?: Json
           conta?: string | null
           created_at?: string
           created_by?: string | null
@@ -155,6 +219,41 @@ export type Database = {
             columns: ["extrato_id"]
             isOneToOne: false
             referencedRelation: "extratos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      regras_contabeis: {
+        Row: {
+          classificacao: string
+          conta_contrapartida: string
+          empresa_id: string
+          id: string
+          natureza: string
+          usar_entidade: boolean
+        }
+        Insert: {
+          classificacao: string
+          conta_contrapartida?: string
+          empresa_id: string
+          id?: string
+          natureza: string
+          usar_entidade?: boolean
+        }
+        Update: {
+          classificacao?: string
+          conta_contrapartida?: string
+          empresa_id?: string
+          id?: string
+          natureza?: string
+          usar_entidade?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "regras_contabeis_empresa_id_fkey"
+            columns: ["empresa_id"]
+            isOneToOne: false
+            referencedRelation: "empresas"
             referencedColumns: ["id"]
           },
         ]
