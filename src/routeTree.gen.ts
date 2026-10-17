@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AuthenticatedConciliacaoExtratoIdRouteImport } from './routes/_authenticated/conciliacao.$extratoId'
 import { Route as AuthenticatedContasEmpresaIdRouteImport } from './routes/_authenticated/contas.$empresaId'
 import { Route as AuthenticatedEmpresasIndexRouteImport } from './routes/_authenticated/empresas.index'
 import { Route as AuthenticatedEmpresasEmpresaIdRouteImport } from './routes/_authenticated/empresas.$empresaId'
@@ -31,6 +32,12 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedConciliacaoExtratoIdRoute =
+  AuthenticatedConciliacaoExtratoIdRouteImport.update({
+    id: '/conciliacao/$extratoId',
+    path: '/conciliacao/$extratoId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedContasEmpresaIdRoute =
   AuthenticatedContasEmpresaIdRouteImport.update({
     id: '/contas/$empresaId',
@@ -59,6 +66,7 @@ const AuthenticatedExtratosExtratoIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/conciliacao/$extratoId': typeof AuthenticatedConciliacaoExtratoIdRoute
   '/contas/$empresaId': typeof AuthenticatedContasEmpresaIdRoute
   '/empresas/$empresaId': typeof AuthenticatedEmpresasEmpresaIdRoute
   '/extratos/$extratoId': typeof AuthenticatedExtratosExtratoIdRoute
@@ -67,6 +75,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/conciliacao/$extratoId': typeof AuthenticatedConciliacaoExtratoIdRoute
   '/contas/$empresaId': typeof AuthenticatedContasEmpresaIdRoute
   '/empresas/$empresaId': typeof AuthenticatedEmpresasEmpresaIdRoute
   '/extratos/$extratoId': typeof AuthenticatedExtratosExtratoIdRoute
@@ -77,6 +86,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/_authenticated/conciliacao/$extratoId': typeof AuthenticatedConciliacaoExtratoIdRoute
   '/_authenticated/contas/$empresaId': typeof AuthenticatedContasEmpresaIdRoute
   '/_authenticated/empresas/$empresaId': typeof AuthenticatedEmpresasEmpresaIdRoute
   '/_authenticated/extratos/$extratoId': typeof AuthenticatedExtratosExtratoIdRoute
@@ -87,6 +97,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/conciliacao/$extratoId'
     | '/contas/$empresaId'
     | '/empresas/$empresaId'
     | '/extratos/$extratoId'
@@ -95,6 +106,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/conciliacao/$extratoId'
     | '/contas/$empresaId'
     | '/empresas/$empresaId'
     | '/extratos/$extratoId'
@@ -104,6 +116,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/_authenticated/conciliacao/$extratoId'
     | '/_authenticated/contas/$empresaId'
     | '/_authenticated/empresas/$empresaId'
     | '/_authenticated/extratos/$extratoId'
@@ -139,6 +152,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/conciliacao/$extratoId': {
+      id: '/_authenticated/conciliacao/$extratoId'
+      path: '/conciliacao/$extratoId'
+      fullPath: '/conciliacao/$extratoId'
+      preLoaderRoute: typeof AuthenticatedConciliacaoExtratoIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/contas/$empresaId': {
       id: '/_authenticated/contas/$empresaId'
       path: '/contas/$empresaId'
@@ -171,6 +191,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedConciliacaoExtratoIdRoute: typeof AuthenticatedConciliacaoExtratoIdRoute
   AuthenticatedContasEmpresaIdRoute: typeof AuthenticatedContasEmpresaIdRoute
   AuthenticatedEmpresasEmpresaIdRoute: typeof AuthenticatedEmpresasEmpresaIdRoute
   AuthenticatedExtratosExtratoIdRoute: typeof AuthenticatedExtratosExtratoIdRoute
@@ -178,6 +199,8 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedConciliacaoExtratoIdRoute:
+    AuthenticatedConciliacaoExtratoIdRoute,
   AuthenticatedContasEmpresaIdRoute: AuthenticatedContasEmpresaIdRoute,
   AuthenticatedEmpresasEmpresaIdRoute: AuthenticatedEmpresasEmpresaIdRoute,
   AuthenticatedExtratosExtratoIdRoute: AuthenticatedExtratosExtratoIdRoute,
