@@ -22,7 +22,7 @@ export const Route = createFileRoute("/_authenticated/empresas/$empresaId")({
   component: EmpresaPage,
 });
 
-const BANCOS = "Banco do Brasil, Banrisul, Itaú e Santander";
+const BANCOS = "Banco do Brasil, Banrisul, Itaú, Santander e Bradesco (com revisão)";
 
 function EmpresaPage() {
   const { empresaId } = Route.useParams();
@@ -142,6 +142,9 @@ function EmpresaPage() {
       </Link>
       <h1 className="mt-2 text-3xl">{empresa.data?.nome ?? "…"}</h1>
       {empresa.data?.cnpj && <p className="num text-sm text-muted-foreground">{empresa.data.cnpj}</p>}
+      <Button variant="outline" className="mt-3" asChild>
+        <Link to="/contas/$empresaId" params={{ empresaId }}>Contas e classificações</Link>
+      </Button>
 
       <div
         onDragOver={(e) => e.preventDefault()}

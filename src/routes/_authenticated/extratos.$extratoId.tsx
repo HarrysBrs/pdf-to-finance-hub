@@ -139,6 +139,9 @@ function ExtratoPage() {
         <Button variant="outline" onClick={excluir}>
           <Trash2 className="h-4 w-4" /> Excluir
         </Button>
+        <Button variant="outline" asChild>
+          <Link to="/conciliacao/$extratoId" params={{ extratoId }}>Conciliar / TXT</Link>
+        </Button>
         <Button
           onClick={() => {
             if (calc.abertas || !calc.fechou)
