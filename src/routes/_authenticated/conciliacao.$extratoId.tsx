@@ -62,7 +62,7 @@ function ConciliacaoPage() {
   function baixar(){try{
     if(!entradas.length)throw new Error("Inicie uma conciliação antes de baixar.");
     if(pendentes||extrasPendentes)throw new Error("Resolva todos os lançamentos e linhas sem correspondência antes de gerar o TXT.");
-    if(extras.some(c=>s.extras[c.id]==="incluir"))throw new Error("Vincule as linhas incluídas a um lançamento manual antes de baixar.");
+    if(entradas.length!==lanc.length)throw new Error("Há lançamentos novos no extrato. Refaça a conciliação antes de baixar.");
     const linhas=entradas.map(e=>resolver(e.b,e.d).linha);const bytes=gerarTxt(linhas);const url=URL.createObjectURL(new Blob([new Uint8Array(bytes).buffer],{type:"text/plain;charset=windows-1252"}));const a=document.createElement("a");a.href=url;a.download=`Domínio - ${ext.banco} - ${ext.competencia}.txt`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }catch(e){toast.error((e as Error).message);}}
   function usarExtrato(){if(s.clientes.length&&!confirm("Substituir a planilha atual pelos dados do extrato?"))return;atualizar({...vazio,arquivo:"Somente extrato",decisoes:conciliar(lanc,[])});}
