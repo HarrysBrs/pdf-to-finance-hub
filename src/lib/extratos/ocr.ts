@@ -37,13 +37,15 @@ export async function ocrDocumento(doc: PdfDoc): Promise<OcrWord[]> {
   const worker = await createWorker("por");
   const palavras: OcrWord[] = [];
   try {
+    await worker.setParameters({ tessedit_pageseg_mode: "11", preserve_interword_spaces: "1" });
     for (let p = 1; p <= doc.numPages; p++) {
       const page = await doc.getPage(p);
       const viewport = page.getViewport({ scale: ESCALA });
       const canvas = document.createElement("canvas");
       canvas.width = Math.ceil(viewport.width);
       canvas.height = Math.ceil(viewport.height);
-      const ctx = canvas.getContext("2d")!;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Não foi possível renderizar o PDF para leitura.");
       await page.render({ canvasContext: ctx, viewport }).promise;
       const { data } = await worker.recognize(canvas, {}, { blocks: true });
       for (const block of data.blocks ?? []) {

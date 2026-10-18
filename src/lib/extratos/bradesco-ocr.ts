@@ -109,7 +109,15 @@ export function lerBradescoOCR(palavras: OcrWord[]) {
     const totalWord = tabela
       .filter((w) => w.text === "Total" && (coluna(w) === "data" || coluna(w) === "lanc"))
       .sort((a, b) => a.y0 - b.y0)[0];
-    if (totalWord) tabela = tabela.filter((w) => w.y0 <= totalWord.y0 + 10);
+    if (totalWord) {
+      const valorFinal = tabela.find((w) => coluna(w) === "saldo" && Math.abs(w.y0 - totalWord.y0) <= 14 && RE_MONEY.test(w.text));
+      if (valorFinal) {
+        r.saldoFinal = numeroBR(valorFinal.text);
+        if (valorFinal.conf < CONF_MIN) r.avisos.push("Saldo final com baixa confiança no OCR — confira o valor impresso no PDF.");
+      }
+      tabela = tabela.filter((w) => w.y0 < totalWord.y0 - 14);
+      pararTudo = true;
+    }
 
     const linhasVisuais = agruparLinhas(tabela, 14);
     const anchors = linhasVisuais

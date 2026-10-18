@@ -5,8 +5,8 @@ export type Natureza = "pagamento" | "recebimento";
 export type ClienteLinha = { id: string; linha: number; data: string; valor: number | null; natureza: Natureza; historico: string; classificacao: string; entidade: string; documento: string; erro: string };
 export type BancoLinha = { id: string; data: string | null; credito: number | null; debito: number | null; historico: string; documento: string; duvida?: string | null; conferido?: boolean };
 export type Mapa = Record<"data" | "valor" | "historico" | "classificacao" | "entidade" | "documento", string>;
-export type Decisao = { clienteId?: string; fonte: "cliente" | "extrato"; confirmado: boolean; classificacao: string; entidade: string; documento: string; historico: string; debito: string; credito: string };
-export type Sessao = { arquivo: string; clientes: ClienteLinha[]; decisoes: Record<string, Decisao>; extras: Record<string, "ignorar" | "incluir">; campos: string[] };
+export type Decisao = { clienteId?: string | undefined; fonte: "cliente" | "extrato"; confirmado: boolean; classificacao: string; entidade: string; documento: string; historico: string; debito: string; credito: string };
+export type Sessao = { arquivo: string; clientes: ClienteLinha[]; decisoes: Record<string, Decisao>; extras: Record<string, "ignorar" | undefined>; campos: string[] };
 export type Regra = { classificacao: string; natureza: string; conta_contrapartida: string; usar_entidade: boolean };
 export type Entidade = { nome: string; conta_contabil: string };
 export const normalizar = (s: string) => s.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -14,7 +14,7 @@ export const centavos = (n: number) => Math.round(n * 100);
 
 export async function lerPlanilha(file: File) {
   const wb = XLSX.read(await file.arrayBuffer(), { type: "array", cellDates: true });
-  return wb.SheetNames.map((nome) => ({ nome, linhas: XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[nome], { header: 1, defval: "", blankrows: false }) }));
+  return wb.SheetNames.flatMap((nome) => { const ws = wb.Sheets[nome]; return ws ? [{ nome, linhas: XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, defval: "", blankrows: true }) }] : []; });
 }
 export function dataPlanilha(v: unknown): string {
   if (v instanceof Date && !isNaN(v.getTime())) return `${v.getFullYear()}-${String(v.getMonth()+1).padStart(2,"0")}-${String(v.getDate()).padStart(2,"0")}`;
@@ -26,13 +26,14 @@ export function dataPlanilha(v: unknown): string {
   return !isNaN(d.getTime()) && d.toISOString().slice(0,10) === iso ? iso : "";
 }
 export function mapear(linhas: unknown[][], cabecalho: number, mapa: Mapa, modo: "pagamento" | "recebimento" | "sinal"): ClienteLinha[] {
-  return linhas.slice(cabecalho+1).map((r, i) => {
+  return linhas.slice(cabecalho+1).flatMap((r, i) => {
+    if (r.every((v) => v === "" || v === null || v === undefined)) return [];
     const get = (k: keyof Mapa) => mapa[k] === "" ? "" : r[Number(mapa[k])];
     const data = dataPlanilha(get("data"));
     const raw = get("valor");
     const v = typeof raw === "number" ? raw : parseValor(String(raw ?? ""));
     const valor = v !== null && Number.isFinite(v) ? Math.abs(v) : null;
-    return { id: `cliente-${i+cabecalho+2}`, linha: i+cabecalho+2, data, valor, natureza: modo === "sinal" ? (v !== null && v < 0 ? "pagamento" : "recebimento") : modo, historico: String(get("historico") ?? ""), classificacao: String(get("classificacao") ?? ""), entidade: String(get("entidade") ?? ""), documento: String(get("documento") ?? ""), erro: [!data && "Data inválida", (valor === null || valor === 0) && "Valor inválido ou zero"].filter(Boolean).join("; ") };
+    return [{ id: `cliente-${i+cabecalho+2}`, linha: i+cabecalho+2, data, valor, natureza: (modo === "sinal" ? (v !== null && v < 0 ? "pagamento" : "recebimento") : modo) as Natureza, historico: String(get("historico") ?? ""), classificacao: String(get("classificacao") ?? ""), entidade: String(get("entidade") ?? ""), documento: String(get("documento") ?? ""), erro: [!data && "Data inválida", (valor === null || valor === 0) && "Valor inválido ou zero"].filter(Boolean).join("; ") }];
   });
 }
 export function movimento(l: BancoLinha) {
