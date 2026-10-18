@@ -109,7 +109,7 @@ export function lerBradescoOCR(palavras: OcrWord[]) {
     const totalWord = tabela
       .filter((w) => w.text === "Total" && (coluna(w) === "data" || coluna(w) === "lanc"))
       .sort((a, b) => a.y0 - b.y0)[0];
-    if (totalWord) tabela = tabela.filter((w) => w.y0 <= totalWord.y0 + 10);
+    if (totalWord) tabela = tabela.filter((w) => w.y0 <= totalWord.y1);
 
     const linhasVisuais = agruparLinhas(tabela, 14);
     const anchors = linhasVisuais

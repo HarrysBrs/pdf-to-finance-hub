@@ -1,4 +1,4 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 export function Escolha({ label, value, onChange, options }: { label: string; value: string; onChange: (s: string) => void; options: { value: string; label: string }[] }) {
-  return <label className="grid gap-1 text-sm"><span>{label}</span><Select value={value || "__vazio"} onValueChange={(v) => onChange(v === "__vazio" ? "" : v)}><SelectTrigger aria-label={label}><SelectValue /></SelectTrigger><SelectContent>{options.map((o) => <SelectItem key={o.value || "__vazio"} value={o.value || "__vazio"}>{o.label}</SelectItem>)}</SelectContent></Select></label>;
+  return <label className="grid min-w-0 gap-1 text-sm"><span>{label.split(" · ")[0]}</span><Select value={value || "__vazio"} onValueChange={(v) => onChange(v === "__vazio" ? "" : v)}><SelectTrigger aria-label={label} className="w-full min-w-0 [&>span]:truncate"><SelectValue /></SelectTrigger><SelectContent>{options.map((o) => <SelectItem key={o.value || "__vazio"} value={o.value || "__vazio"}>{o.label}</SelectItem>)}</SelectContent></Select></label>;
 }

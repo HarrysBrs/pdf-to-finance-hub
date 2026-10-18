@@ -17,3 +17,4 @@
 - Reconciliation and accounting TXT rules are browser-safe pure functions in `src/lib/extratos/conciliacao.ts`, with concrete rule tests in `src/test/conciliacao.test.ts` — deterministic matching never consumes duplicate candidates automatically.
 - Company accounting catalogs use owner-scoped RLS through their parent company; reconciliation snapshots are stored on the statement — permissions stay aligned with existing collaborator isolation.
 - Accounting exports use Windows-1252 bytes and CRLF, rejecting unsupported text instead of silently changing it — matches the provided legacy import sample without inventing data.
+- Bradesco OCR uses sparse text segmentation; include the full printed total-row height when reading balances, and retain extracted word fixtures for regression tests — prevents row cropping from discarding printed totals.
