@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { brl, competenciaLabel, dataBR, parseValor } from "@/lib/extratos/format";
 import { baixarExcel } from "@/lib/extratos/excel";
 import { cn } from "@/lib/utils";
+import { ExtratoFerramentas } from "@/components/extrato-ferramentas";
 
 export const Route = createFileRoute("/_authenticated/extratos/$extratoId")({
   head: () => ({
@@ -174,6 +175,8 @@ function ExtratoPage() {
           <div className="mt-1 text-xs text-muted-foreground">{calc.abertas} dúvida(s) em aberto</div>
         </div>
       </div>
+
+      <ExtratoFerramentas extratoId={extratoId} lanc={lanc} onMudou={() => q.refetch()} />
 
       {avisos.length > 0 && (
         <ul className="mt-4 space-y-1 rounded-lg border bg-card p-4 text-sm text-muted-foreground">
