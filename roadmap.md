@@ -3,3 +3,9 @@
 - [x] Cadastrar contas bancárias, classificações e fornecedores/clientes por empresa.
 - [x] Exportar TXT Data;Débito;Crédito;Valor;Histórico;1, com validação das pendências.
 - [x] Verificar leitura atual de extratos, testes e fluxo autenticado de conciliação/TXT.
+- [ ] Anexar OFX/TXT do banco junto ao PDF para confirmar valores (aguarda exemplo de arquivo).
+- [ ] Incluir lançamento manual no extrato + botão "Recalcular saldo".
+- [ ] Montar histórico contábil por modelo (texto fixo + fornecedor, documento, etc.).
+- [ ] Conciliar por data + valor + fornecedor/cliente.
+- [ ] Escolher se a planilha do cliente é de pagamentos, recebimentos ou ambos.
+- [ ] Importar plano de contas e avisar classificações/fornecedores sem cadastro antes de continuar (aguarda exemplo de arquivo).
