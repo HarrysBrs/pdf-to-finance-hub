@@ -40,17 +40,54 @@ export function movimento(l: BancoLinha) {
   const credito = l.credito ?? 0, debito = l.debito ?? 0;
   return { valor: credito > 0 ? credito : debito, natureza: (credito > 0 ? "recebimento" : "pagamento") as Natureza, valido: (credito > 0) !== (debito > 0) && credito >= 0 && debito >= 0 };
 }
-export function conciliar(banco: BancoLinha[], clientes: ClienteLinha[]): Record<string, Decisao> {
+const GENERICOS = new Set(["ltda", "me", "epp", "eireli", "comercio", "industria", "servicos", "com", "ind", "de", "da", "do", "dos", "das", "e", "sa", "s/a", "cia"]);
+/** true/false se o nome do fornecedor/cliente aparece no histórico do banco; null quando não há nome. */
+export function nomeConfere(historicoBanco: string, entidade: string): boolean | null {
+  const palavras = normalizar(entidade).split(/[^a-z0-9]+/).filter((p) => p.length >= 3 && !GENERICOS.has(p));
+  if (!palavras.length) return null;
+  const h = ` ${normalizar(historicoBanco).replace(/[^a-z0-9]+/g, " ")} `;
+  return palavras.some((p) => h.includes(` ${p} `));
+}
+/** Concilia por data + valor + natureza. O nome serve só para desempatar e alertar (exige revisão). */
+export function conciliar(banco: BancoLinha[], clientes: ClienteLinha[], escopo: Escopo = "ambos"): Record<string, Decisao> {
   const keyBanco = (b: BancoLinha) => { const m = movimento(b); return `${b.data}|${centavos(m.valor)}|${m.natureza}`; };
   const keyCliente = (c: ClienteLinha) => `${c.data}|${centavos(c.valor ?? 0)}|${c.natureza}`;
   const decisoes: Record<string, Decisao> = {};
   for (const b of banco) {
-    const candidatos = clientes.filter((c) => !c.erro && keyCliente(c) === keyBanco(b));
-    const duplicado = banco.filter((x) => keyBanco(x) === keyBanco(b)).length !== 1;
-    const c = candidatos.length === 1 && !duplicado && movimento(b).valido ? candidatos[0] : undefined;
-    decisoes[b.id] = { clienteId: c?.id, fonte: c ? "cliente" : "extrato", confirmado: !!c && !(b.duvida && !b.conferido), classificacao: c?.classificacao ?? "", entidade: c?.entidade ?? "", documento: c?.documento ?? b.documento, historico: c?.historico ?? b.historico, debito: "", credito: "" };
+    const foraEscopo = escopo !== "ambos" && movimento(b).natureza !== escopo;
+    let candidatos = foraEscopo ? [] : clientes.filter((c) => !c.erro && keyCliente(c) === keyBanco(b));
+    const irmaos = banco.filter((x) => keyBanco(x) === keyBanco(b));
+    let desempate = false;
+    if (candidatos.length > 1 || irmaos.length > 1) {
+      const meus = candidatos.filter((c) => nomeConfere(b.historico, c.entidade) === true);
+      const outros = irmaos.filter((x) => x.id !== b.id && meus.some((c) => nomeConfere(x.historico, c.entidade) === true));
+      candidatos = meus.length === 1 && !outros.length ? meus : [];
+      desempate = true;
+    }
+    const c = candidatos.length === 1 && movimento(b).valido ? candidatos[0] : undefined;
+    const nomeOk = c ? nomeConfere(b.historico, c.entidade) !== false : false;
+    decisoes[b.id] = { clienteId: c?.id, fonte: c ? "cliente" : "extrato", confirmado: !!c && !desempate && nomeOk && !(b.duvida && !b.conferido), classificacao: c?.classificacao ?? "", entidade: c?.entidade ?? "", documento: c?.documento ?? b.documento, historico: c?.historico ?? b.historico, debito: "", credito: "" };
   }
   return decisoes;
+}
+export type Escopo = "ambos" | Natureza;
+export type DadosHistorico = { historico: string; entidade: string; documento: string; classificacao: string; data: string; valor: number };
+export const CAMPOS_HISTORICO = { historico: "histórico", fornecedor: "fornecedor", documento: "documento", classificacao: "classificação", data: "data", valor: "valor" } as const;
+/** Monta o histórico pelo modelo, ex.: "PAGTO NF {documento} - {fornecedor}". Campo vazio some sem deixar sobra. */
+export function montarHistorico(modelo: string, d: DadosHistorico) {
+  const v: Record<string, string> = { historico: d.historico, fornecedor: d.entidade, documento: d.documento, classificacao: d.classificacao, data: d.data ? `${d.data.slice(8, 10)}/${d.data.slice(5, 7)}/${d.data.slice(0, 4)}` : "", valor: d.valor.toFixed(2).replace(".", ",") };
+  return modelo.replace(/\{(\w+)\}/g, (m, k: string) => (k in v ? v[k]!.trim() : m)).replace(/\s+/g, " ").replace(/^[\s\-·/,]+|[\s\-·/,]+$/g, "").trim();
+}
+/** Classificações e fornecedores/clientes da planilha que ainda não têm cadastro. */
+export function semCadastro(clientes: ClienteLinha[], regras: Regra[], entidades: Entidade[]) {
+  const classif = new Set<string>(), ent = new Set<string>();
+  for (const c of clientes) {
+    if (!c.classificacao.trim()) continue;
+    const r = regras.find((x) => normalizar(x.classificacao) === normalizar(c.classificacao) && x.natureza === c.natureza);
+    if (!r) classif.add(`${c.classificacao.trim()} (${c.natureza})`);
+    else if (r.usar_entidade && c.entidade.trim() && !entidades.some((e) => normalizar(e.nome) === normalizar(c.entidade))) ent.add(c.entidade.trim());
+  }
+  return { classificacoes: [...classif].sort(), entidades: [...ent].sort() };
 }
 export function contas(natureza: Natureza, classificacao: string, entidade: string, banco: string, regras: Regra[], entidades: Entidade[]) {
   const regra = regras.find((r) => normalizar(r.classificacao) === normalizar(classificacao) && r.natureza === natureza);
