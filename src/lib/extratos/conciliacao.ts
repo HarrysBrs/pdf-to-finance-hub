@@ -6,7 +6,7 @@ export type ClienteLinha = { id: string; linha: number; data: string; valor: num
 export type BancoLinha = { id: string; data: string | null; credito: number | null; debito: number | null; historico: string; documento: string; duvida?: string | null; conferido?: boolean };
 export type Mapa = Record<"data" | "valor" | "historico" | "classificacao" | "entidade" | "documento", string>;
 export type Decisao = { clienteId?: string | undefined; fonte: "cliente" | "extrato"; confirmado: boolean; classificacao: string; entidade: string; documento: string; historico: string; debito: string; credito: string };
-export type Sessao = { arquivo: string; clientes: ClienteLinha[]; decisoes: Record<string, Decisao>; extras: Record<string, "ignorar" | undefined>; campos: string[] };
+export type Sessao = { arquivo: string; clientes: ClienteLinha[]; decisoes: Record<string, Decisao>; extras: Record<string, "ignorar" | undefined>; campos: string[]; modelo?: string; escopo?: "ambos" | Natureza };
 export type Regra = { classificacao: string; natureza: string; conta_contrapartida: string; usar_entidade: boolean };
 export type Entidade = { nome: string; conta_contabil: string };
 export const normalizar = (s: string) => s.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
