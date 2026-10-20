@@ -13,10 +13,10 @@ describe("OFX", () => {
   it("aponta lançamento que não está no OFX", () => expect(compararOfx([{data:"2026-09-01",credito:9,debito:null}], []).soNoExtrato.length).toBe(1));
 });
 describe("Conciliação por fornecedor", () => {
-  it("nome desempata duplicados mas exige revisão", () => { const r = conciliar([b("b","PIX GALA COMERCIO"), b("b2","PIX OUTRO")], [c, {...c,id:"c2",entidade:"Outro Fornecedor"}]); expect(r.b?.clienteId).toBe("c"); expect(r.b?.confirmado).toBe(false); });
-  it("nome diferente concilia mas pede revisão", () => expect(conciliar([b("b","PIX XPTO")],[c]).b).toMatchObject({ clienteId:"c", confirmado:false }));
-  it("nome igual confirma", () => expect(conciliar([b("b","PIX GALA COMERCIO DE VEICULOS")],[c]).b?.confirmado).toBe(true));
-  it("planilha só de pagamentos não concilia recebimentos", () => expect(conciliar([{...b("b","x"),debito:null,credito:100}],[{...c,natureza:"recebimento"}],"pagamento").b?.clienteId).toBeUndefined());
+  it("nome desempata duplicados mas exige revisão", () => { const r = conciliar([b("b","PIX GALA COMERCIO"), b("b2","PIX OUTRO")], [c, {...c,id:"c2",entidade:"Outro Fornecedor"}]); expect(r["b"]?.clienteId).toBe("c"); expect(r["b"]?.confirmado).toBe(false); });
+  it("nome diferente concilia mas pede revisão", () => expect(conciliar([b("b","PIX XPTO")],[c])["b"]).toMatchObject({ clienteId:"c", confirmado:false }));
+  it("nome igual confirma", () => expect(conciliar([b("b","PIX GALA COMERCIO DE VEICULOS")],[c])["b"]?.confirmado).toBe(true));
+  it("planilha só de pagamentos não concilia recebimentos", () => expect(conciliar([{...b("b","x"),debito:null,credito:100}],[{...c,natureza:"recebimento"}],"pagamento")["b"]?.clienteId).toBeUndefined());
 });
 describe("Histórico e cadastros", () => {
   it("monta histórico pelo modelo", () => expect(montarHistorico("PAGTO NF {documento} - {fornecedor}", { historico:"", entidade:"Gala", documento:"10", classificacao:"", data:"2026-08-03", valor:1 })).toBe("PAGTO NF 10 - Gala"));
