@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Escolha } from "@/components/contabilidade-select";
 import { cadastrosQuery } from "@/lib/extratos/cadastros";
+import { ImportarPlano } from "@/components/importar-plano";
 import type { Natureza } from "@/lib/extratos/conciliacao";
 
 export const Route = createFileRoute("/_authenticated/contas/$empresaId")({
@@ -38,6 +39,7 @@ function ContasPage() {
   const lista = tab === "bancos" ? (q.data?.bancos??[]).map(b=>({id:b.id,nome:`${b.banco} · ${b.conta||"todas as contas"}`,descricao:b.conta_contabil})) : tab === "entidades" ? (q.data?.entidades??[]).map(e=>({id:e.id,nome:e.nome,descricao:e.conta_contabil})) : (q.data?.regras??[]).map(r=>({id:r.id,nome:r.classificacao,descricao:`${r.natureza} · ${r.usar_entidade?"Conta do fornecedor/cliente":r.conta_contrapartida}`}));
   return <div><Link to="/empresas/$empresaId" params={{empresaId}} className="flex items-center gap-1 text-sm text-muted-foreground"><ChevronLeft className="size-4"/>{empresa.data?.nome||"Empresa"}</Link><h1 className="mt-2 text-3xl">Contas e classificações</h1>
     <div className="mt-6 flex flex-wrap gap-2">{[{id:"bancos",label:"Bancos",icon:Landmark},{id:"entidades",label:"Fornecedores e clientes",icon:Users},{id:"regras",label:"Classificações",icon:ListFilter}].map(t=><Button key={t.id} variant={tab===t.id?"default":"outline"} onClick={()=>{setTab(t.id);setNome("");setContabil("");}}><t.icon/>{t.label}</Button>)}</div>
+    {tab==="entidades"&&<ImportarPlano empresaId={empresaId} onFim={()=>qc.invalidateQueries({queryKey:["cadastros-contabeis",empresaId]})}/>}
     <form onSubmit={adicionar} className="mt-6 grid items-end gap-3 border-y py-5 sm:grid-cols-2 lg:grid-cols-4">
       <label className="grid gap-1 text-sm">{tab==="bancos"?"Banco":tab==="entidades"?"Fornecedor / cliente":"Classificação"}<Input aria-label={tab==="bancos"?"Banco":tab==="entidades"?"Fornecedor / cliente":"Classificação"} value={nome} onChange={e=>setNome(e.target.value)} required /></label>
       {tab==="bancos"&&<label className="grid gap-1 text-sm">Conta bancária<Input aria-label="Conta bancária" value={conta} onChange={e=>setConta(e.target.value)}/></label>}
