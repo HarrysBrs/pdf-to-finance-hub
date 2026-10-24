@@ -12,6 +12,7 @@
 ## Project rules
 - Bank statement PDFs are parsed in the browser by fixed per-bank parsers in `src/lib/extratos/parsers.ts` (no AI); add a new bank by adding a Parser there and validating totals against a real PDF — keeps output deterministic and never invented.
 - Parsers never alter read values; uncertainties go to `duvida` on the line or `avisos` on the statement, and `conferir()` checks running balance against printed balances.
+- Banco do Brasil histories use the detected history column and ordered cell fragments, continuing across page headers but stopping at unmatched monetary rows and table endings; keep real extracted-line fixtures to prevent cross-transaction associations.
 - Access is per collaborator: RLS on empresas/extratos/lancamentos scopes to `created_by` on empresas (extratos/lancamentos check ownership via their parent empresa) — each signed-in user only sees companies they created.
 - Excel export is generated client-side with SheetJS (`src/lib/extratos/excel.ts`).
 - Reconciliation and accounting TXT rules are browser-safe pure functions in `src/lib/extratos/conciliacao.ts`, with concrete rule tests in `src/test/conciliacao.test.ts` — deterministic matching never consumes duplicate candidates automatically.
