@@ -18,7 +18,13 @@ const base = (banco: string): ResultadoExtrato => ({
 });
 
 /* ------------------------------ BANCO DO BRASIL ------------------------------ */
-const RE_BB_VAL = /^(\d{1,3}(?:\.\d{3})*,\d{2}) ([CD])$/;
+const RE_BB_VAL = /^(\d{1,3}(?:\.\d{3})*|\d+),\d{2}\s*[CD]$/;
+const valorBB = (txt: string): number | null => {
+  const m = txt.match(/^(.+?)\s*([CD])$/);
+  if (!m) return null;
+  const v = numeroBR(m[1]);
+  return v === null ? null : m[2] === "D" ? -v : v;
+};
 const bb: Parser = {
   id: "bb",
   nome: "Banco do Brasil",
@@ -29,6 +35,8 @@ const bb: Parser = {
     const r = base("Banco do Brasil");
     let atual: Transacao | null = null;
     let fim = false;
+    let colunaHistorico: number | null = null;
+    let colunaValor: number | null = null;
     for (const l of ls) {
       const t = l.text;
       if (t.startsWith("Agência")) r.agencia = l.cells[1]?.text ?? "";
@@ -42,32 +50,41 @@ const bb: Parser = {
         r.periodoFim = `${per[6]}-${per[5]}-${per[4]}`;
       }
       if (fim) continue;
+      const cabHistorico = l.cells.find((c) => /^Histórico$/i.test(c.text));
+      if (cabHistorico) {
+        colunaHistorico = cabHistorico.x;
+        colunaValor = l.cells.find((c) => /^Valor(?: R\$)?$/i.test(c.text))?.x ?? colunaValor;
+        continue;
+      }
+      // Cabeçalhos/rodapés podem interromper um histórico na mudança de página.
+      if (/^(?:Dt\.|balancete|movimento|Consultas -|Visualizar Pix|Cliente -|Lançamentos|Página\b|about:blank|https?:\/\/|G\d{10,}\b)/i.test(t)) continue;
+      if (/^-{5,}/.test(t) || /^Transação efetuada/i.test(t)) {
+        atual = null;
+        continue;
+      }
       const d = l.cells[0] && /^\d{2}\/\d{2}\/\d{4}$/.test(l.cells[0].text) ? isoDeBR(l.cells[0].text) : null;
-      if (d) {
+      if (d && (colunaHistorico === null || l.cells[0].x < colunaHistorico - 10)) {
         const vals = l.cells.filter((c) => RE_BB_VAL.test(c.text));
-        const sv = (txt: string) => {
-          const m = txt.match(RE_BB_VAL)!;
-          const v = numeroBR(m[1])!;
-          return m[2] === "D" ? -v : v;
-        };
-        // célula de histórico: começa com o código de 3 dígitos
-        const histCell = l.cells.find((c) => /^\d{3} \S/.test(c.text));
-        const hist = histCell ? histCell.text.replace(/^\d{3} /, "") : "";
+        // O código, o título e o complemento podem vir em células/linhas distintas.
+        const histCell = l.cells.find((c) => /^\d{3}(?:\s|$)/.test(c.text) && (colunaHistorico === null || c.x >= colunaHistorico - 8));
+        const idxHist = histCell ? l.cells.indexOf(histCell) : -1;
+        if (histCell) colunaHistorico = histCell.x;
+        const docCell = l.cells.find(
+          (c, i) => i > idxHist && idxHist >= 0 && !RE_BB_VAL.test(c.text) && /^[\d.]+$/.test(c.text),
+        );
+        const limiteHist = docCell ? l.cells.indexOf(docCell) : l.cells.findIndex((c) => RE_BB_VAL.test(c.text));
+        const hist = idxHist < 0 ? "" : norm(l.cells.slice(idxHist, limiteHist < 0 ? undefined : limiteHist).map((c) => c.text).join(" ").replace(/^\d{3}\s*/, ""));
         if (/Saldo Anterior/i.test(hist)) {
-          r.saldoInicial = vals.length ? sv(vals[vals.length - 1].text) : null;
+          r.saldoInicial = vals.length ? valorBB(vals[vals.length - 1].text) : null;
           atual = null;
           continue;
         }
         if (/^S A L D O$/.test(hist)) {
-          r.saldoFinal = vals.length ? sv(vals[vals.length - 1].text) : null;
+          r.saldoFinal = vals.length ? valorBB(vals[vals.length - 1].text) : null;
           fim = true;
           atual = null;
           continue;
         }
-        const idxHist = histCell ? l.cells.indexOf(histCell) : -1;
-        const docCell = l.cells.find(
-          (c, i) => i > idxHist && idxHist >= 0 && !RE_BB_VAL.test(c.text) && /^[\d.]+$/.test(c.text),
-        );
         const tx: Transacao = {
           data: d,
           historico: hist,
@@ -79,23 +96,31 @@ const bb: Parser = {
         };
         if (!vals.length) tx.duvida = "Valor não encontrado na linha";
         else {
-          const v = sv(vals[0].text);
-          if (v >= 0) tx.credito = v;
+          const v = valorBB(vals[0].text);
+          if (v === null) tx.duvida = "Valor não identificado";
+          else if (v >= 0) tx.credito = v;
           else tx.debito = -v;
-          if (vals[1]) tx.saldo = sv(vals[1].text);
+          if (vals[1]) tx.saldo = valorBB(vals[1].text);
         }
         if (!hist) tx.duvida = "Histórico não identificado";
         r.transacoes.push(tx);
         atual = tx;
         continue;
       }
-      // linha de complemento (mesma coluna do histórico)
-      if (atual && l.cells.length === 1 && l.cells[0].x > 150 && !/^-{5,}/.test(t)) {
-        atual.historico = norm(`${atual.historico} - ${l.cells[0].text}`);
+      if (l.cells.some((c) => RE_BB_VAL.test(c.text))) {
+        r.avisos.push(`Linha não reconhecida (pág. ${l.page}): ${t}`);
+        atual = null;
         continue;
       }
-      if (atual && l.cells.length && RE_BB_VAL.test(l.cells[l.cells.length - 1].text)) {
-        r.avisos.push(`Linha não reconhecida (pág. ${l.page}): ${t}`);
+      // Aceita vários fragmentos, mas somente na coluna do histórico: nunca valores ou rodapés.
+      const complemento = colunaHistorico !== null && l.cells.length > 0 && l.cells.every(
+        (c) => c.x >= colunaHistorico - 8 && (colunaValor === null || c.x < colunaValor - 10),
+      );
+      if (complemento) {
+        if (atual) {
+          atual.historico = norm([atual.historico, norm(t)].filter(Boolean).join(" - "));
+          if (atual.duvida === "Histórico não identificado") delete atual.duvida;
+        } else r.avisos.push(`Texto sem lançamento associado (pág. ${l.page}): ${t}`);
       }
     }
     return r;
