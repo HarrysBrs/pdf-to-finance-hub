@@ -54,8 +54,7 @@ describe("Banco do Brasil — PDF real", () => {
   });
   it("preserva complementos na mudança de página", () => {
     const r = lerExtrato(linhas);
-    expect(r?.transacoes.find((t) => t.documento === "70.710.059.400.548")?.historico).toBeDefined();
-    expect(r?.transacoes.some((t) => t.historico.includes("07/08 10:05 10688064000 HEINZ HUYER"))).toBe(true);
-    expect(r?.transacoes.some((t) => t.historico.includes("28/08 04:18 53991378000160 CONDOMINIO"))).toBe(true);
+    expect(r?.transacoes.find((t) => t.documento === "71.005.507.066.151")?.historico).toBe("Pix - Recebido - 07/08 10:05 10688064000 HEINZ HUYER");
+    expect(r?.transacoes.find((t) => t.documento === "280.418.342.103.671")?.historico).toBe("Pix - Recebido - 28/08 04:18 53991378000160 CONDOMINIO");
   });
 });
