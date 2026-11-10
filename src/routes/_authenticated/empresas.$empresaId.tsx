@@ -144,6 +144,9 @@ function EmpresaPage() {
       {empresa.data?.cnpj && <p className="num text-sm text-muted-foreground">{empresa.data.cnpj}</p>}
       <Button variant="outline" className="mt-3" asChild>
         <Link to="/contas/$empresaId" params={{ empresaId }}>Contas e classificações</Link>
+        </Button>
+        <Button asChild>
+          <Link to="/planilha/$empresaId" params={{ empresaId }}>Planilha → TXT</Link>
       </Button>
 
       <div
