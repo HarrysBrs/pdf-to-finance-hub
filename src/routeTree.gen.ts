@@ -17,6 +17,7 @@ import { Route as AuthenticatedContasEmpresaIdRouteImport } from './routes/_auth
 import { Route as AuthenticatedEmpresasIndexRouteImport } from './routes/_authenticated/empresas.index'
 import { Route as AuthenticatedEmpresasEmpresaIdRouteImport } from './routes/_authenticated/empresas.$empresaId'
 import { Route as AuthenticatedExtratosExtratoIdRouteImport } from './routes/_authenticated/extratos.$extratoId'
+import { Route as AuthenticatedPlanilhaEmpresaIdRouteImport } from './routes/_authenticated/planilha.$empresaId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -62,6 +63,12 @@ const AuthenticatedExtratosExtratoIdRoute =
     path: '/extratos/$extratoId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedPlanilhaEmpresaIdRoute =
+  AuthenticatedPlanilhaEmpresaIdRouteImport.update({
+    id: '/planilha/$empresaId',
+    path: '/planilha/$empresaId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -70,6 +77,7 @@ export interface FileRoutesByFullPath {
   '/contas/$empresaId': typeof AuthenticatedContasEmpresaIdRoute
   '/empresas/$empresaId': typeof AuthenticatedEmpresasEmpresaIdRoute
   '/extratos/$extratoId': typeof AuthenticatedExtratosExtratoIdRoute
+  '/planilha/$empresaId': typeof AuthenticatedPlanilhaEmpresaIdRoute
   '/empresas/': typeof AuthenticatedEmpresasIndexRoute
 }
 export interface FileRoutesByTo {
@@ -79,6 +87,7 @@ export interface FileRoutesByTo {
   '/contas/$empresaId': typeof AuthenticatedContasEmpresaIdRoute
   '/empresas/$empresaId': typeof AuthenticatedEmpresasEmpresaIdRoute
   '/extratos/$extratoId': typeof AuthenticatedExtratosExtratoIdRoute
+  '/planilha/$empresaId': typeof AuthenticatedPlanilhaEmpresaIdRoute
   '/empresas': typeof AuthenticatedEmpresasIndexRoute
 }
 export interface FileRoutesById {
@@ -90,6 +99,7 @@ export interface FileRoutesById {
   '/_authenticated/contas/$empresaId': typeof AuthenticatedContasEmpresaIdRoute
   '/_authenticated/empresas/$empresaId': typeof AuthenticatedEmpresasEmpresaIdRoute
   '/_authenticated/extratos/$extratoId': typeof AuthenticatedExtratosExtratoIdRoute
+  '/_authenticated/planilha/$empresaId': typeof AuthenticatedPlanilhaEmpresaIdRoute
   '/_authenticated/empresas/': typeof AuthenticatedEmpresasIndexRoute
 }
 export interface FileRouteTypes {
@@ -101,6 +111,7 @@ export interface FileRouteTypes {
     | '/contas/$empresaId'
     | '/empresas/$empresaId'
     | '/extratos/$extratoId'
+    | '/planilha/$empresaId'
     | '/empresas/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -110,6 +121,7 @@ export interface FileRouteTypes {
     | '/contas/$empresaId'
     | '/empresas/$empresaId'
     | '/extratos/$extratoId'
+    | '/planilha/$empresaId'
     | '/empresas'
   id:
     | '__root__'
@@ -120,6 +132,7 @@ export interface FileRouteTypes {
     | '/_authenticated/contas/$empresaId'
     | '/_authenticated/empresas/$empresaId'
     | '/_authenticated/extratos/$extratoId'
+    | '/_authenticated/planilha/$empresaId'
     | '/_authenticated/empresas/'
   fileRoutesById: FileRoutesById
 }
@@ -187,6 +200,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedExtratosExtratoIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/planilha/$empresaId': {
+      id: '/_authenticated/planilha/$empresaId'
+      path: '/planilha/$empresaId'
+      fullPath: '/planilha/$empresaId'
+      preLoaderRoute: typeof AuthenticatedPlanilhaEmpresaIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
@@ -195,6 +215,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedContasEmpresaIdRoute: typeof AuthenticatedContasEmpresaIdRoute
   AuthenticatedEmpresasEmpresaIdRoute: typeof AuthenticatedEmpresasEmpresaIdRoute
   AuthenticatedExtratosExtratoIdRoute: typeof AuthenticatedExtratosExtratoIdRoute
+  AuthenticatedPlanilhaEmpresaIdRoute: typeof AuthenticatedPlanilhaEmpresaIdRoute
   AuthenticatedEmpresasIndexRoute: typeof AuthenticatedEmpresasIndexRoute
 }
 
@@ -204,6 +225,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedContasEmpresaIdRoute: AuthenticatedContasEmpresaIdRoute,
   AuthenticatedEmpresasEmpresaIdRoute: AuthenticatedEmpresasEmpresaIdRoute,
   AuthenticatedExtratosExtratoIdRoute: AuthenticatedExtratosExtratoIdRoute,
+  AuthenticatedPlanilhaEmpresaIdRoute: AuthenticatedPlanilhaEmpresaIdRoute,
   AuthenticatedEmpresasIndexRoute: AuthenticatedEmpresasIndexRoute,
 }
 
