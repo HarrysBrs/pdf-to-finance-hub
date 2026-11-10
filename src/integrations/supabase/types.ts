@@ -49,23 +49,38 @@ export type Database = {
       empresas: {
         Row: {
           cnpj: string | null
+          conta_descontos_concedidos: string
+          conta_descontos_obtidos: string
+          conta_juros_pagos: string
+          conta_juros_recebidos: string
           created_at: string
           created_by: string | null
           id: string
+          layout_planilha: Json
           nome: string
         }
         Insert: {
           cnpj?: string | null
+          conta_descontos_concedidos?: string
+          conta_descontos_obtidos?: string
+          conta_juros_pagos?: string
+          conta_juros_recebidos?: string
           created_at?: string
           created_by?: string | null
           id?: string
+          layout_planilha?: Json
           nome: string
         }
         Update: {
           cnpj?: string | null
+          conta_descontos_concedidos?: string
+          conta_descontos_obtidos?: string
+          conta_juros_pagos?: string
+          conta_juros_recebidos?: string
           created_at?: string
           created_by?: string | null
           id?: string
+          layout_planilha?: Json
           nome?: string
         }
         Relationships: []
