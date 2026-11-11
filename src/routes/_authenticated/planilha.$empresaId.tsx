@@ -51,21 +51,21 @@ function PlanilhaPage() {
   async function salvarLayout() { const r = await supabase.from("empresas").update({ layout_planilha: layout as never, ...contasEmp }).eq("id", empresaId); if (r.error) toast.error(r.error.message); else { toast.success("Posições salvas para esta empresa"); qc.invalidateQueries({ queryKey: ["empresa", empresaId] }); } }
   async function cadastrarCategoria(k: string, categoria: string, natureza: string) {
     const usar = !!usarForn[k], conta = (novo[k] ?? "").trim();
-    if (!usar && !/^\d+$/.test(conta)) return toast.error("Informe a conta contábil (só números) ou marque 'usar conta do fornecedor'.");
+    if (!usar && !/^\d+$/.test(conta)) { toast.error("Informe a conta contábil (só números) ou marque 'usar conta do fornecedor'."); return; }
     const r = await supabase.from("regras_contabeis").upsert({ empresa_id: empresaId, classificacao: categoria, natureza, usar_entidade: usar, conta_contrapartida: usar ? "" : conta }, { onConflict: "empresa_id,classificacao,natureza" });
     if (r.error) toast.error(r.error.message); else qc.invalidateQueries({ queryKey: ["cadastros-contabeis", empresaId] });
   }
   async function cadastrarFornecedor(nome: string) {
     const conta = (novo[`f|${nome}`] ?? "").trim();
-    if (!/^\d+$/.test(conta)) return toast.error("Informe a conta contábil (só números).");
+    if (!/^\d+$/.test(conta)) { toast.error("Informe a conta contábil (só números)."); return; }
     const r = await supabase.from("entidades_contabeis").upsert({ empresa_id: empresaId, nome, conta_contabil: conta }, { onConflict: "empresa_id,nome" });
     if (r.error) toast.error(r.error.message); else qc.invalidateQueries({ queryKey: ["cadastros-contabeis", empresaId] });
   }
   function baixar() {
-    if (nov.categorias.length || nov.fornecedores.length) return toast.error("Cadastre as categorias e fornecedores novos antes de gerar o TXT.");
-    if (!conferidas.length) return toast.error("Confira ao menos uma linha.");
+    if (nov.categorias.length || nov.fornecedores.length) { toast.error("Cadastre as categorias e fornecedores novos antes de gerar o TXT."); return; }
+    if (!conferidas.length) { toast.error("Confira ao menos uma linha."); return; }
     const pend = conferidas.filter((l) => l.erro || calc[l.id]!.falta.length);
-    if (pend.length) return toast.error(`${pend.length} linha(s) conferida(s) com pendência — veja as marcadas em vermelho.`);
+    if (pend.length) { toast.error(`${pend.length} linha(s) conferida(s) com pendência — veja as marcadas em vermelho.`); return; }
     try {
       const bytes = gerarTxt(conferidas.flatMap((l) => calc[l.id]!.linhas));
       const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "text/plain" }));

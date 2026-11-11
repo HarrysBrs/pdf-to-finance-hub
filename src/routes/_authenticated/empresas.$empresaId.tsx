@@ -145,7 +145,7 @@ function EmpresaPage() {
       <Button variant="outline" className="mt-3" asChild>
         <Link to="/contas/$empresaId" params={{ empresaId }}>Contas e classificações</Link>
         </Button>
-        <Button asChild>
+        <Button className="ml-2 mt-3" asChild>
           <Link to="/planilha/$empresaId" params={{ empresaId }}>Planilha → TXT</Link>
       </Button>
 

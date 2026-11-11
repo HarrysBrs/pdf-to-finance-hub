@@ -10,3 +10,5 @@
 - [x] Conciliar por data + valor + fornecedor/cliente.
 - [x] Escolher se a planilha do cliente é de pagamentos, recebimentos ou ambos.
 - [x] Importar plano de contas e avisar classificações/fornecedores sem cadastro antes de continuar (aguarda exemplo de arquivo).
+- [x] Planilha financeira do cliente → TXT (conferência manual, novos cadastros, juros/desconto)
+- [ ] Conferência automática da planilha com o extrato bancário (futuro)
