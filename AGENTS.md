@@ -20,3 +20,4 @@
 - Accounting exports use Windows-1252 bytes and CRLF, rejecting unsupported text instead of silently changing it — matches the provided legacy import sample without inventing data.
 - Bradesco OCR uses sparse text segmentation; include the full printed total-row height when reading balances, and retain extracted word fixtures for regression tests — prevents row cropping from discarding printed totals.
 - Bank OFX files are only used to cross-check the PDF (date + value + direction, `src/lib/extratos/ofx.ts`); missing lines are inserted only when the user clicks, flagged with `duvida` — PDF stays the source of record.
+- Client financial spreadsheets (payments/receipts) go straight to the accounting TXT via `src/lib/extratos/planilha.ts` (tests in `src/test/planilha.test.ts`): wrapped report rows are merged, names compare ignoring spaces/accents, column layout is saved per company — lets each client keep its own spreadsheet format.
