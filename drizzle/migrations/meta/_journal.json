@@ -29,6 +29,13 @@
       "when": 1794315515333,
       "tag": "0003_planilha_financeira",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797085511915,
+      "tag": "0004_conferencia_planilha",
+      "breakpoints": true
     }
   ]
 }

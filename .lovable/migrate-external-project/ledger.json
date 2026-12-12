@@ -1,0 +1,23 @@
+[
+  {
+    "capability": "Conferência financeira e TXT",
+    "source": "files.zip / pdf-to-finance-hub-codigo.zip",
+    "outcome": "Incorporar módulos e testes no projeto atual",
+    "status": "in_progress",
+    "next_action": "Aplicar persistência e validar testes e interface"
+  },
+  {
+    "capability": "Compartilhamento e aprovação de colaboradores",
+    "source": "0004_acesso_escritorio.sql e telas de equipe",
+    "outcome": "Aguardar escolha sobre substituição do isolamento individual",
+    "status": "pending_user",
+    "next_action": "Resposta à pergunta de acesso"
+  },
+  {
+    "capability": "Dados, autenticação, provedores e configurações existentes",
+    "source": "Projeto atual",
+    "outcome": "Preservar; não importar credenciais, metadados Git, arquivos gerados ou configuração de ambiente",
+    "status": "preserved",
+    "next_action": null
+  }
+]

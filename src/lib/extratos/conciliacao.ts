@@ -95,13 +95,48 @@ export function contas(natureza: Natureza, classificacao: string, entidade: stri
   return natureza === "pagamento" ? { debito: contraparte, credito: banco } : { debito: banco, credito: contraparte };
 }
 export type TxtLinha = { data: string; debito: string; credito: string; valor: number; historico: string };
+/** Uma partida de um lançamento: conta contábil + valor. */
+export type Partida = { conta: string; valor: number };
+/** Lançamento contábil com uma ou mais partidas. Soma dos débitos = soma dos créditos; só um dos lados pode ter várias partidas. */
+export type TxtLancamento = { data: string; historico: string; debitos: Partida[]; creditos: Partida[] };
+
+const CP1252: Record<number, number> = { 8364:128, 8218:130, 402:131, 8222:132, 8230:133, 8224:134, 8225:135, 710:136, 8240:137, 352:138, 8249:139, 338:140, 381:142, 8216:145, 8217:146, 8220:147, 8221:148, 8226:149, 8211:150, 8212:151, 732:152, 8482:153, 353:154, 8250:155, 339:156, 382:158, 376:159 };
+function emCp1252(texto: string): Uint8Array {
+  return Uint8Array.from([...texto].map((char) => { const n = char.codePointAt(0) ?? 0; if (n <= 255) return n; const c = CP1252[n]; if (c === undefined) throw new Error(`Caractere não suportado no TXT: ${char}. Ajuste o histórico.`); return c; }));
+}
+/** Valor como no TXT real da Domínio: milhar com ponto e decimais com vírgula ("1.895,63"). */
+const valorTxt = (v: number) => { const c = centavos(v); return `${String(Math.floor(c / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ".")},${String(c % 100).padStart(2, "0")}`; };
+const soma = (ps: Partida[]) => ps.reduce((s, p) => s + centavos(p.valor), 0);
+
+/**
+ * TXT de importação da Domínio. A última coluna marca o INÍCIO de cada lançamento ("1"); as demais partidas do mesmo
+ * lançamento vêm nas linhas seguintes com essa coluna vazia. Modelo (partida múltipla, vários débitos e um crédito):
+ *   10/09/2026;;2229;110,00;Histórico;1     <- abre o lançamento (crédito, valor total)
+ *   10/09/2026;1081;;100,00;Histórico;      <- partida de débito
+ *   10/09/2026;359;;10,00;Histórico;        <- partida de débito
+ * Vários créditos e um débito seguem o espelho (linha de abertura no débito, partidas de crédito depois) — ainda a confirmar com a Domínio.
+ */
+export function gerarTxtLancamentos(lancamentos: TxtLancamento[]): Uint8Array {
+  if (!lancamentos.length) throw new Error("Nenhum lançamento para exportar.");
+  const linhas: string[] = [];
+  lancamentos.forEach((l, i) => {
+    const n = i + 1, { debitos: deb, creditos: cred } = l;
+    const partidaOk = (p: Partida) => /^\d+$/.test(p.conta) && Number.isFinite(p.valor) && centavos(p.valor) > 0;
+    if (!dataPlanilha(l.data) || !l.historico.trim() || !deb.length || !cred.length || ![...deb, ...cred].every(partidaOk)) throw new Error(`Lançamento ${n}: confira data, contas, valor e histórico.`);
+    if (/[;\r\n]/.test(l.historico)) throw new Error(`Lançamento ${n}: o histórico contém ponto e vírgula ou quebra de linha.`);
+    if (soma(deb) !== soma(cred)) throw new Error(`Lançamento ${n}: a soma dos débitos é diferente da soma dos créditos.`);
+    if (deb.length > 1 && cred.length > 1) throw new Error(`Lançamento ${n}: partida múltipla nos dois lados (débito e crédito) não é suportada.`);
+    const d = dataBR(l.data);
+    const linha = (conta: { d?: string; c?: string }, valor: number, inicio: boolean) => `${d};${conta.d ?? ""};${conta.c ?? ""};${valorTxt(valor)};${l.historico};${inicio ? "1" : ""}`;
+    const total = soma(deb) / 100;
+    if (deb.length === 1 && cred.length === 1) linhas.push(linha({ d: deb[0]!.conta, c: cred[0]!.conta }, total, true));
+    else if (cred.length === 1) { linhas.push(linha({ c: cred[0]!.conta }, total, true)); deb.forEach((p) => linhas.push(linha({ d: p.conta }, p.valor, false))); }
+    else { linhas.push(linha({ d: deb[0]!.conta }, total, true)); cred.forEach((p) => linhas.push(linha({ c: p.conta }, p.valor, false))); }
+  });
+  return emCp1252(linhas.join("\r\n") + "\r\n");
+}
+
+/** Lançamentos simples (um débito, um crédito): `Data;Débito;Crédito;Valor;Histórico;1`. */
 export function gerarTxt(linhas: TxtLinha[]): Uint8Array {
-  if (!linhas.length) throw new Error("Nenhum lançamento para exportar.");
-  const texto = linhas.map((l, i) => {
-    if (!dataPlanilha(l.data) || !/^\d+$/.test(l.debito) || !/^\d+$/.test(l.credito) || !Number.isFinite(l.valor) || l.valor <= 0 || !l.historico.trim()) throw new Error(`Lançamento ${i+1}: confira data, contas, valor e histórico.`);
-    if (/[;\r\n]/.test(l.historico)) throw new Error(`Lançamento ${i+1}: o histórico contém ponto e vírgula ou quebra de linha.`);
-    return `${dataBR(l.data)};${l.debito};${l.credito};${l.valor.toFixed(2).replace(".",",")};${l.historico};1`;
-  }).join("\r\n") + "\r\n";
-  const cp1252: Record<number, number> = { 8364:128, 8218:130, 402:131, 8222:132, 8230:133, 8224:134, 8225:135, 710:136, 8240:137, 352:138, 8249:139, 338:140, 381:142, 8216:145, 8217:146, 8220:147, 8221:148, 8226:149, 8211:150, 8212:151, 732:152, 8482:153, 353:154, 8250:155, 339:156, 382:158, 376:159 };
-  return Uint8Array.from([...texto].map((char) => { const n = char.codePointAt(0) ?? 0; if (n <= 255) return n; const c = cp1252[n]; if (c === undefined) throw new Error(`Caractere não suportado no TXT: ${char}. Ajuste o histórico.`); return c; }));
+  return gerarTxtLancamentos(linhas.map((l) => ({ data: l.data, historico: l.historico, debitos: [{ conta: l.debito, valor: l.valor }], creditos: [{ conta: l.credito, valor: l.valor }] })));
 }

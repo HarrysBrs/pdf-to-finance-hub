@@ -22,6 +22,7 @@ export type Database = {
           empresa_id: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           banco: string
           conta?: string
@@ -56,9 +57,10 @@ export type Database = {
           created_at: string
           created_by: string | null
           id: string
-          layout_planilha: Json
+          layout_planilha: NonNullable<Json>
           nome: string
         }
+        ComputedFields: never
         Insert: {
           cnpj?: string | null
           conta_descontos_concedidos?: string
@@ -68,7 +70,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
-          layout_planilha?: Json
+          layout_planilha?: NonNullable<Json>
           nome: string
         }
         Update: {
@@ -80,7 +82,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
-          layout_planilha?: Json
+          layout_planilha?: NonNullable<Json>
           nome?: string
         }
         Relationships: []
@@ -92,6 +94,7 @@ export type Database = {
           id: string
           nome: string
         }
+        ComputedFields: never
         Insert: {
           conta_contabil: string
           empresa_id: string
@@ -118,10 +121,11 @@ export type Database = {
         Row: {
           agencia: string | null
           arquivo_nome: string | null
-          avisos: Json
+          avisos: NonNullable<Json>
           banco: string
           competencia: string
-          conciliacao: Json
+          conciliacao: NonNullable<Json>
+          conferencia_planilha: NonNullable<Json>
           conta: string | null
           created_at: string
           created_by: string | null
@@ -133,13 +137,15 @@ export type Database = {
           saldo_inicial: number | null
           titular: string | null
         }
+        ComputedFields: never
         Insert: {
           agencia?: string | null
           arquivo_nome?: string | null
-          avisos?: Json
+          avisos?: NonNullable<Json>
           banco: string
           competencia: string
-          conciliacao?: Json
+          conciliacao?: NonNullable<Json>
+          conferencia_planilha?: NonNullable<Json>
           conta?: string | null
           created_at?: string
           created_by?: string | null
@@ -154,10 +160,11 @@ export type Database = {
         Update: {
           agencia?: string | null
           arquivo_nome?: string | null
-          avisos?: Json
+          avisos?: NonNullable<Json>
           banco?: string
           competencia?: string
-          conciliacao?: Json
+          conciliacao?: NonNullable<Json>
+          conferencia_planilha?: NonNullable<Json>
           conta?: string | null
           created_at?: string
           created_by?: string | null
@@ -196,6 +203,7 @@ export type Database = {
           saldo: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           aplicacao_automatica?: boolean
           conferido?: boolean
@@ -247,6 +255,7 @@ export type Database = {
           natureza: string
           usar_entidade: boolean
         }
+        ComputedFields: never
         Insert: {
           classificacao: string
           conta_contrapartida?: string
@@ -278,7 +287,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      salvar_conferencia_planilha: {
+        Args: { p_arquivo: string; p_estado: Json; p_extrato: string }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

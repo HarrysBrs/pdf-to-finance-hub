@@ -8,16 +8,21 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Escolha } from "@/components/contabilidade-select";
 import { cadastrosQuery } from "@/lib/extratos/cadastros";
-import { lerPlanilha, gerarTxt, CAMPOS_HISTORICO } from "@/lib/extratos/conciliacao";
+import { lerPlanilha, gerarTxtLancamentos, CAMPOS_HISTORICO, type Partida } from "@/lib/extratos/conciliacao";
 import { lerLinhas, novidades, lancamentos, LAYOUT_PADRAO, type Layout, type ContasEmpresa } from "@/lib/extratos/planilha";
 import { brl, dataBR } from "@/lib/extratos/format";
+import { PainelConferencia, ChipConferencia } from "@/components/painel-conferencia";
+import { useConferencia } from "@/lib/extratos/use-conferencia";
 
 export const Route = createFileRoute("/_authenticated/planilha/$empresaId")({
   head: () => ({ meta: [{ title: "Planilha financeira → TXT — Razão" }, { name: "description", content: "Importe a planilha de pagamentos ou recebimentos do cliente, confira as linhas e gere o TXT contábil." }, { property: "og:title", content: "Planilha financeira → TXT — Razão" }, { property: "og:description", content: "Da planilha do cliente ao arquivo de importação contábil." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: PlanilhaPage,
 });
 
-const CAMPOS: [keyof Layout, string, boolean][] = [["data", "Data do pagamento", true], ["valor", "Valor pago (total)", true], ["fornecedor", "Fornecedor / cliente", true], ["categoria", "Categoria / classificação", true], ["documento", "Documento fiscal", false], ["historico", "Histórico", false], ["juros", "Juros", false], ["desconto", "Desconto", false]];
+const CAMPOS: [keyof Layout, string, boolean][] = [["data", "Data do pagamento", true], ["valor", "Valor pago (total)", true], ["fornecedor", "Fornecedor / cliente", true], ["categoria", "Categoria / classificação", true], ["documento", "Documento fiscal", false], ["historico", "Histórico", false], ["juros", "Juros", false], ["desconto", "Desconto", false], ["colunaForma", "Forma de pagamento (BAN, CAR…)", false]];
+
+/** "1081 100,00 + 359 10,00" — mostra cada partida; conta ausente aparece como "?". */
+const partidas = (ps: Partida[]) => ps.map((p) => `${p.conta || "?"}${ps.length > 1 ? ` ${brl(p.valor)}` : ""}`).join(" + ");
 
 function PlanilhaPage() {
   const { empresaId } = Route.useParams();
@@ -32,7 +37,7 @@ function PlanilhaPage() {
   const [novo, setNovo] = useState<Record<string, string>>({});
   const [usarForn, setUsarForn] = useState<Record<string, boolean>>({});
   const [ce, setCe] = useState<ContasEmpresa | null>(null);
-  const layout: Layout = lay ?? { ...LAYOUT_PADRAO, ...((emp.data?.layout_planilha as Partial<Layout>) ?? {}) };
+  const layout: Layout = useMemo(() => lay ?? { ...LAYOUT_PADRAO, ...((emp.data?.layout_planilha as Partial<Layout>) ?? {}) }, [lay, emp.data]);
   const contasEmp: ContasEmpresa = ce ?? { conta_juros_pagos: emp.data?.conta_juros_pagos ?? "", conta_descontos_obtidos: emp.data?.conta_descontos_obtidos ?? "", conta_juros_recebidos: emp.data?.conta_juros_recebidos ?? "", conta_descontos_concedidos: emp.data?.conta_descontos_concedidos ?? "" };
   const set = (p: Partial<Layout>) => setLay({ ...layout, ...p });
   const aba = abas.find((a) => a.nome === layout.aba) ?? abas[0];
@@ -42,6 +47,7 @@ function PlanilhaPage() {
   const regras = cad.data?.regras ?? [], ents = cad.data?.entidades ?? [];
   const nov = useMemo(() => novidades(linhas, regras, ents), [linhas, regras, ents]);
   const ativas = linhas.filter((l) => !ign[l.id]);
+  const conferencia = useConferencia({ empresaId, arquivo, todas: linhas, layout, conf, setConf, ign, setIgn });
   const calc = useMemo(() => Object.fromEntries(ativas.map((l) => [l.id, lancamentos(l, layout, regras, ents, contasEmp)])), [ativas, layout, regras, ents, contasEmp]);
   const dias = [...new Set(ativas.map((l) => l.data))].sort();
   const conferidas = ativas.filter((l) => conf[l.id]);
@@ -66,10 +72,14 @@ function PlanilhaPage() {
     if (!conferidas.length) { toast.error("Confira ao menos uma linha."); return; }
     const pend = conferidas.filter((l) => l.erro || calc[l.id]!.falta.length);
     if (pend.length) { toast.error(`${pend.length} linha(s) conferida(s) com pendência — veja as marcadas em vermelho.`); return; }
+    if (conferencia.extratoId && conferencia.resultado) {
+      const semConfirmar = conferidas.filter((l) => { const st = conferencia.status[l.id]; return st && (st.estado === "sem-extrato" || st.estado === "recusada" || st.estado === "sugerida"); });
+      if (semConfirmar.length) toast.warning(`${semConfirmar.length} linha(s) do TXT não foram confirmadas no extrato (veja "Faltam no extrato" e as sugestões).`);
+    }
     try {
-      const bytes = gerarTxt(conferidas.flatMap((l) => calc[l.id]!.linhas));
+      const bytes = gerarTxtLancamentos(conferidas.map((l) => calc[l.id]!.lancamento));
       const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "text/plain" }));
-      const a = document.createElement("a"); a.href = url; a.download = `Importar_${arquivo.replace(/\.[^.]+$/, "")}.txt`; a.click(); URL.revokeObjectURL(url);
+      const a = document.createElement("a"); a.href = url; a.download = `Importar_${arquivo.replace(/\.[^.]+$/, "")}.txt`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000);
       if (conferidas.length < ativas.length) toast.warning(`${ativas.length - conferidas.length} linha(s) não conferida(s) ficaram fora do TXT.`);
     } catch (e) { toast.error((e as Error).message); }
   }
@@ -95,6 +105,7 @@ function PlanilhaPage() {
         <label className="grid gap-1 text-sm">Histórico quando tem documento<Input value={layout.modeloComDoc} onChange={(e) => set({ modeloComDoc: e.target.value })} /></label>
         <label className="grid gap-1 text-sm">Histórico quando não tem documento<Input value={layout.modeloSemDoc} onChange={(e) => set({ modeloSemDoc: e.target.value })} /></label>
       </div>
+      <label className="mt-3 grid max-w-md gap-1 text-sm">Formas de pagamento que não passam pelo banco, separadas por vírgula (ex.: CAR)<Input value={layout.formasForaDoBanco} placeholder="CAR" onChange={(e) => set({ formasForaDoBanco: e.target.value })} /></label>
       <p className="mt-1 text-xs text-muted-foreground">Campos: {Object.entries(CAMPOS_HISTORICO).map(([k, v]) => `{${k}} = ${v}`).join(" · ")}</p>
       {!layout.contaBanco && <p className="mt-2 text-sm text-destructive">Sem conta do banco? <Link to="/contas/$empresaId" params={{ empresaId }} className="underline">Cadastre em Contas e classificações</Link>.</p>}
       {comJuros && <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{([["conta_juros_pagos", "Conta juros pagos"], ["conta_descontos_obtidos", "Conta descontos obtidos"], ["conta_juros_recebidos", "Conta juros recebidos"], ["conta_descontos_concedidos", "Conta descontos concedidos"]] as const).map(([k, l]) => <label key={k} className="grid gap-1 text-sm">{l}<Input inputMode="numeric" value={contasEmp[k]} onChange={(e) => setCe({ ...contasEmp, [k]: e.target.value.trim() })} /></label>)}</div>}
@@ -109,14 +120,16 @@ function PlanilhaPage() {
     </section>}
 
     {prontos && <section className="mt-6">
-      <div className="flex flex-wrap items-center gap-3"><h2 className="flex-1 text-xl">3. Conferência das linhas ({conferidas.length}/{ativas.length} conferidas)</h2>
+      <PainelConferencia c={conferencia} />
+      <div className="mt-8 flex flex-wrap items-center gap-3"><h2 className="flex-1 text-xl">4. Conferência das linhas ({conferidas.length}/{ativas.length} conferidas)</h2>
         <Button variant="outline" onClick={() => setConf(Object.fromEntries(ativas.map((l) => [l.id, true])))}><CheckCheck />Conferir todas</Button>
         <Button onClick={baixar}><Download />Gerar TXT</Button></div>
       {dias.map((d) => { const doDia = ativas.filter((l) => l.data === d); return <div key={d} className="mt-4 border">
         <div className="flex items-center gap-3 bg-muted px-3 py-2 text-sm"><strong className="flex-1">{d ? dataBR(d) : "Sem data"}</strong><span>{doDia.length} linhas · {brl(doDia.reduce((s, l) => s + (l.valor ?? 0), 0))}</span><Button size="sm" variant="ghost" onClick={() => setConf({ ...conf, ...Object.fromEntries(doDia.map((l) => [l.id, true])) })}>Conferir dia</Button></div>
         {doDia.map((l) => { const c = calc[l.id]!; const pend = [l.erro, ...c.falta.map((f) => `falta ${f}`)].filter(Boolean).join("; "); return <div key={l.id} className="flex items-start gap-3 border-t px-3 py-2 text-sm">
           <input type="checkbox" aria-label={`Conferir linha ${l.linha}`} className="mt-1" checked={!!conf[l.id]} onChange={(e) => setConf({ ...conf, [l.id]: e.target.checked })} />
-          <div className="min-w-0 flex-1"><p className="break-words">{c.linhas[0]?.historico}</p><p className="text-xs text-muted-foreground">Linha {l.linha} · {l.categoria} · {l.natureza} · D {c.linhas[0]?.debito || "?"} / C {c.linhas[0]?.credito || "?"}{l.juros > 0 && ` · juros ${brl(l.juros)}`}{l.desconto > 0 && ` · desconto ${brl(l.desconto)}`}</p>{pend && <p className="text-xs text-destructive">{pend}</p>}</div>
+          <div className="min-w-0 flex-1"><p className="break-words">{c.lancamento.historico}</p><p className="text-xs text-muted-foreground">Linha {l.linha} · {l.categoria} · {l.natureza} · D {partidas(c.lancamento.debitos)} / C {partidas(c.lancamento.creditos)}{l.juros > 0 && ` · juros ${brl(l.juros)}`}{l.desconto > 0 && ` · desconto ${brl(l.desconto)}`}</p>{pend && <p className="text-xs text-destructive">{pend}</p>}</div>
+          <ChipConferencia s={conferencia.status[l.id]} />
           <span className="tabular-nums">{brl(l.valor)}</span>
           <Button size="sm" variant="ghost" onClick={() => setIgn({ ...ign, [l.id]: true })}>Ignorar</Button>
         </div>; })}
